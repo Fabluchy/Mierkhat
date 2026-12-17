@@ -16,15 +16,21 @@ def validate(report, policy, graphs, today=None):
     if len(graphs) != 2:
         raise SystemExit("Both deployed contract dependency graphs are required")
     for graph in graphs:
-        if 'crypto-bigint ' in graph or 'soroban-env-host ' in graph:
+        if any(pkg + ' ' in graph for pkg in ('crypto-bigint', 'soroban-env-host', 'curve25519-dalek')):
             raise SystemExit('Native-only advisory dependency present in deployed WASM graph')
+    allowed = {expected}
+    for extra in policy.get('additional_advisories', []):
+        allowed.add((extra['advisory'], extra['package'], extra['version']))
     vulnerabilities = report['vulnerabilities']['list']
     if report['vulnerabilities']['count'] != len(vulnerabilities):
         raise SystemExit('Inconsistent RustSec report')
+    unexpected = []
     for entry in vulnerabilities:
         actual = (entry['advisory']['id'], entry['package']['name'], entry['package']['version'])
-        if actual != expected:
-            raise SystemExit(f'Unexcepted vulnerability: {actual}')
+        if actual not in allowed:
+            unexpected.append(actual)
+    if unexpected:
+        raise SystemExit(f'Unexpected vulnerabilities: {unexpected}')
     if report.get('warnings', {}).get('unsound'):
         raise SystemExit('RustSec unsoundness finding requires resolution')
     if not vulnerabilities:
