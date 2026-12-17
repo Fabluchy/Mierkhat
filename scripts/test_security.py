@@ -66,6 +66,28 @@ class RustAdvisoryPolicy(unittest.TestCase):
         with self.assertRaises(SystemExit):
             checker.validate(report, policy, ['', ''], date(2027, 1, 1))
 
+    def test_unsound_allowlist_is_exact(self):
+        import json
+        from datetime import date
+        checker = module('audit_rust')
+        policy = json.loads(Path('.github/rustsec-native-host.json').read_text())
+        base = {'advisory': {'id': policy['advisory']}, 'package': {'name': policy['package'], 'version': policy['version']}}
+        unsound = [
+            {'advisory': {'id': advisory}, 'package': {'name': group['package'], 'version': group['version']}}
+            for group in policy['additional_unsound']
+            for advisory in group['advisories']
+        ]
+        report = {'vulnerabilities': {'list': [base], 'count': 1}, 'warnings': {'unsound': unsound}}
+        checker.validate(report, policy, ['soroban-env-guest v29.0.1'] * 2, date(2026, 11, 3))
+        candidate = copy.deepcopy(report)
+        candidate['warnings']['unsound'][0]['advisory']['id'] = 'RUSTSEC-9999-0001'
+        with self.assertRaises(SystemExit):
+            checker.validate(candidate, policy, ['', ''], date(2026, 11, 3))
+        candidate = copy.deepcopy(report)
+        candidate['warnings']['unsound'][0]['package']['version'] = '0.9.4'
+        with self.assertRaises(SystemExit):
+            checker.validate(candidate, policy, ['', ''], date(2026, 11, 3))
+
 
 class ScannerRejection(unittest.TestCase):
     def test_real_analyzer_blocks_sql_and_eval(self):

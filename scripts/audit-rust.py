@@ -21,6 +21,13 @@ def validate(report, policy, graphs, today=None):
     allowed = {expected}
     for extra in policy.get('additional_advisories', []):
         allowed.add((extra['advisory'], extra['package'], extra['version']))
+    allowed_unsound = set()
+    for extra in policy.get('additional_unsound', []):
+        if not all(extra.get(key) for key in ('package', 'version', 'advisories', 'reason')):
+            raise SystemExit('Incomplete RustSec unsound exception')
+        if not isinstance(extra['advisories'], list) or not all(isinstance(item, str) and item.startswith('RUSTSEC-') for item in extra['advisories']):
+            raise SystemExit('Invalid RustSec unsound exception advisories')
+        allowed_unsound.update((advisory, extra['package'], extra['version']) for advisory in extra['advisories'])
     vulnerabilities = report['vulnerabilities']['list']
     if report['vulnerabilities']['count'] != len(vulnerabilities):
         raise SystemExit('Inconsistent RustSec report')
@@ -31,8 +38,13 @@ def validate(report, policy, graphs, today=None):
             unexpected.append(actual)
     if unexpected:
         raise SystemExit(f'Unexpected vulnerabilities: {unexpected}')
-    if report.get('warnings', {}).get('unsound'):
-        raise SystemExit('RustSec unsoundness finding requires resolution')
+    unexpected_unsound = []
+    for entry in report.get('warnings', {}).get('unsound', []):
+        actual = (entry['advisory']['id'], entry['package']['name'], entry['package']['version'])
+        if actual not in allowed_unsound:
+            unexpected_unsound.append(actual)
+    if unexpected_unsound:
+        raise SystemExit(f'Unexpected RustSec unsound findings: {unexpected_unsound}')
     if not vulnerabilities:
         raise SystemExit('Advisory no longer present: remove obsolete exception')
 
