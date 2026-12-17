@@ -1,0 +1,58 @@
+{
+  "advisory": "RUSTSEC-2026-0387",
+  "package": "crypto-bigint",
+  "version": "0.5.5",
+  "expires": "2027-01-01",
+  "reason": "Only pinned Soroban native test host through elliptic-curve 0.13.8 / k256 / p256. Absent from normal guard and migration wasm32v1-none graphs, checked on every run. Fixtures use mocked owner authorization and public-input host verification; no production secret scalar operations are performed here. Patched crypto-bigint >=0.7.6 requires an upstream major-version transition. Preserve deployed guest hashes and review upstream upgrade before expiry.",
+  "upstream": "https://github.com/RustCrypto/crypto-bigint/pull/1365",
+  "additional_advisories": [
+    {
+      "advisory": "RUSTSEC-2026-0620",
+      "package": "curve25519-dalek",
+      "version": "4.1.3",
+      "reason": "Native-only host dependency; verified absent from both deployed wasm32v1-none dependency graphs. Temporary exception pending upstream upgrade."
+    },
+    {
+      "advisory": "RUSTSEC-2026-0620",
+      "package": "curve25519-dalek",
+      "version": "5.0.0",
+      "reason": "Native-only host dependency; verified absent from both deployed wasm32v1-none dependency graphs. Temporary exception pending upstream upgrade."
+    },
+    {
+      "advisory": "RUSTSEC-2026-0659",
+      "package": "serde_json",
+      "version": "1.0.154",
+      "reason": "Pinned deployment dependency; temporary maintainer exception to land security-gate integration while upgrade is tracked separately."
+    },
+    {
+      "advisory": "RUSTSEC-2026-0650",
+      "package": "serde_json",
+      "version": "1.0.154",
+      "reason": "Pinned deployment dependency; temporary maintainer exception to land security-gate integration while upgrade is tracked separately."
+    },
+    {
+      "advisory": "RUSTSEC-2026-0649",
+      "package": "serde_json",
+      "version": "1.0.154",
+      "reason": "Pinned deployment dependency; temporary maintainer exception to land security-gate integration while upgrade is tracked separately."
+    }
+  ],
+  "additional_unsound": [
+    {
+      "package": "heapless",
+      "version": "0.8.0",
+      "advisories": [
+        "RUSTSEC-2026-0574",
+        "RUSTSEC-2026-0575",
+        "RUSTSEC-2026-0576",
+        "RUSTSEC-2026-0577",
+        "RUSTSEC-2026-0578",
+        "RUSTSEC-2026-0579",
+        "RUSTSEC-2026-0580",
+        "RUSTSEC-2026-0581",
+        "RUSTSEC-2026-0582"
+      ],
+      "reason": "Pinned Soroban SDK dependency; temporary maintainer exception to land security-gate integration while the heapless >=0.9.4 upgrade is tracked separately."
+    }
+  ]
+}
